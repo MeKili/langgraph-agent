@@ -9,14 +9,14 @@ from langgraph_agent.state import AgentState
 
 
 def run(question: str) -> AgentState:
-    """Invoke the compiled graph for a single question and return the final state."""
+    """Execute the agent graph on a question and return the final state."""
     initial = create_initial_state(question)
     result: AgentState = build_graph().invoke(initial)
     return result
 
 
 def main() -> None:
-    """Parse arguments, run the graph, and print the answer."""
+    """Parse args, run the agent graph, print the answer."""
     parser = argparse.ArgumentParser(description="Run the LangGraph agent.")
     parser.add_argument("question", help="the question to handle")
     args = parser.parse_args()

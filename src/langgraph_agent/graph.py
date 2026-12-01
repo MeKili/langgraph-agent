@@ -22,7 +22,7 @@ from langgraph_agent.tools import (
 
 
 def plan(state: AgentState, llm: LLMBase) -> dict[str, list[str]]:
-    """Use LLM to generate a plan and record it in steps."""
+    """Generate a strategic plan for the question using the LLM."""
     tools_info = format_tools()
     prompt = f"{tools_info}\n\nPlan for: {state['question']}"
     plan_text = llm.generate(prompt)
@@ -30,7 +30,7 @@ def plan(state: AgentState, llm: LLMBase) -> dict[str, list[str]]:
 
 
 def act(state: AgentState) -> dict[str, list[str]]:
-    """Select tools for the question and record them in selected_tools."""
+    """Identify and select tools needed to answer the question."""
     selected = select_tools(state["question"])
     tools_str = ", ".join(selected) if selected else "none"
     return {
@@ -40,7 +40,7 @@ def act(state: AgentState) -> dict[str, list[str]]:
 
 
 def should_plan(state: AgentState) -> Literal["plan", "respond"]:
-    """Route to planning for complex questions (keywords or length > 10)."""
+    """Route complex questions to planning, simple ones directly to respond."""
     q_lower = state["question"].lower()
     keywords = {"length", "upper", "lower", "word", "sentence", "count"}
     has_keyword = any(kw in q_lower for kw in keywords)
@@ -48,14 +48,14 @@ def should_plan(state: AgentState) -> Literal["plan", "respond"]:
 
 
 def _should_use_tool(state: AgentState) -> Literal["execute_tool", "respond"]:
-    """Route to tools if any were selected, else to respond."""
+    """Route to tool execution if tools were selected, else to respond."""
     if state["selected_tools"]:
         return "execute_tool"
     return "respond"
 
 
 def execute_tool(state: AgentState) -> dict[str, list[str]]:
-    """Run each selected tool with extracted input and record results."""
+    """Execute all selected tools, extract input from question, record outcomes."""
     tool_names = state["selected_tools"]
     new_steps = state["steps"].copy()
     new_tool_results = state["tool_results"].copy()
@@ -81,7 +81,7 @@ def execute_tool(state: AgentState) -> dict[str, list[str]]:
 
 
 def respond(state: AgentState, llm: LLMBase) -> dict[str, str | list[Message] | int | list[str]]:
-    """Use LLM to generate a final answer from context, update history and turn count."""
+    """Generate final answer from context, update history, record facts."""
     context = f"{format_tools()}\n\n"
     if state["history"]:
         context += "Conversation history:\n"
@@ -134,7 +134,7 @@ def create_initial_state(
 
 
 def build_graph(llm: LLMBase | None = None) -> Any:
-    """Build and compile the agent graph (uses FakeLLM by default)."""
+    """Build and compile the agent graph, defaulting to FakeLLM for testing."""
     if llm is None:
         llm = FakeLLM()
 

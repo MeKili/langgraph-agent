@@ -80,7 +80,7 @@ def get_available_tools() -> list[ToolDef]:
 
 
 def select_tools(question: str) -> list[str]:
-    """Return tool names that match keywords in the question."""
+    """Match tools to question keywords; default to count_words for long questions."""
     tools: list[str] = []
     lower_q = question.lower()
 
@@ -102,12 +102,7 @@ def select_tools(question: str) -> list[str]:
 
 
 def extract_tool_input(question: str, tool_name: str) -> str:
-    """Extract the input text for a tool from a question.
-
-    Looks for quoted strings or follows common patterns like "tool the TEXT".
-    Falls back to the entire question if no extraction pattern matches.
-    """
-    # Try to extract quoted text
+    """Extract quoted text from question; fallback to entire question."""
     if '"' in question:
         parts = question.split('"')
         if len(parts) >= 3:
@@ -116,13 +111,11 @@ def extract_tool_input(question: str, tool_name: str) -> str:
         parts = question.split("'")
         if len(parts) >= 3:
             return parts[1]
-
-    # Fallback: return the entire question
     return question
 
 
 def format_tools() -> str:
-    """Return a formatted string of available tools for inclusion in prompts."""
+    """Format registered tools as a string for LLM prompts."""
     if not TOOLS_REGISTRY:
         return "No tools available."
     lines = ["Available tools:"]

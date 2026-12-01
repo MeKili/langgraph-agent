@@ -6,24 +6,21 @@ from abc import ABC, abstractmethod
 
 
 class LLMBase(ABC):
-    """Abstract base class for LLM backends."""
+    """Abstract base for pluggable LLM backends."""
 
     @abstractmethod
     def generate(self, prompt: str) -> str:
-        """Generate a response text from a prompt."""
+        """Generate response text from a prompt."""
         pass
 
 
 class FakeLLM(LLMBase):
-    """Deterministic LLM that always returns a fixed response.
-
-    Used for testing to ensure graph behavior is reproducible and offline.
-    """
+    """Deterministic LLM for testing; returns fixed response regardless of input."""
 
     def __init__(self, response: str = "This is a generated response.") -> None:
-        """Initialize with a fixed response to return on every call."""
+        """Initialize with a fixed response (for testing and offline use)."""
         self.response = response
 
     def generate(self, prompt: str) -> str:
-        """Return the fixed response, ignoring the prompt."""
+        """Return the fixed response, ignoring input."""
         return self.response

@@ -6,24 +6,18 @@ from typing import TypedDict
 
 
 class Message(TypedDict):
-    """A single message with role and content."""
+    """Single message with role and content."""
 
     role: str
     content: str
 
 
 class AgentState(TypedDict):
-    """State threaded through the agent graph.
+    """State threaded through agent graph.
 
-    Fields:
-        question: The user's input question.
-        steps: Log of reasoning steps taken.
-        answer: The final generated response.
-        tool_results: Recorded outputs from tool execution.
-        history: Previous conversation messages.
-        turn_count: Total number of responses given.
-        selected_tools: Tools identified for this question.
-        facts: Learned facts and information across turns.
+    Fields: question (user input), steps (reasoning log), answer (final response),
+    tool_results (tool outputs), history (conversation), turn_count (response count),
+    selected_tools (identified tools), facts (learned information).
     """
 
     question: str
