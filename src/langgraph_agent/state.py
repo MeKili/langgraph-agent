@@ -13,12 +13,7 @@ class Message(TypedDict):
 
 
 class AgentState(TypedDict):
-    """State threaded through agent graph.
-
-    Fields: question (user input), steps (reasoning log), answer (final response),
-    tool_results (tool outputs), history (conversation), turn_count (response count),
-    selected_tools (identified tools), facts (learned information).
-    """
+    """Agent state: question, steps, answer, results, history, tools, facts, turn count."""
 
     question: str
     steps: list[str]
