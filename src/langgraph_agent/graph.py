@@ -54,11 +54,12 @@ def _should_use_tool(state: AgentState) -> Literal["execute_tool", "respond"]:
     return "respond"
 
 
-def execute_tool(state: AgentState) -> dict[str, list[str]]:
+def execute_tool(state: AgentState) -> dict[str, list[str] | dict[str, int]]:
     """Execute all selected tools, extract input from question, record outcomes."""
     tool_names = state["selected_tools"]
     new_steps = state["steps"].copy()
     new_tool_results = state["tool_results"].copy()
+    new_tool_calls = state["tool_calls"].copy()
 
     for tool_name in tool_names:
         try:
@@ -73,10 +74,12 @@ def execute_tool(state: AgentState) -> dict[str, list[str]]:
             result = f"tool: {tool_name} error - {type(e).__name__}"
         new_steps.append(result)
         new_tool_results.append(result)
+        new_tool_calls[tool_name] = new_tool_calls.get(tool_name, 0) + 1
 
     return {
         "steps": new_steps,
         "tool_results": new_tool_results,
+        "tool_calls": new_tool_calls,
     }
 
 
@@ -130,6 +133,7 @@ def create_initial_state(
         "turn_count": len(history or []) // 2,
         "selected_tools": [],
         "facts": facts or [],
+        "tool_calls": {},
     }
 
 

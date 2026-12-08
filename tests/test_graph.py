@@ -24,6 +24,7 @@ def test_graph_routes_to_tool_for_long_question() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -45,6 +46,7 @@ def test_graph_routes_to_respond_for_short_question() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -66,6 +68,7 @@ def test_graph_uses_fake_llm() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph(llm).invoke(initial)
 
@@ -91,6 +94,7 @@ def test_graph_uses_selected_tool() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -128,6 +132,7 @@ def test_graph_executes_multiple_tools() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -151,6 +156,7 @@ def test_graph_preserves_conversation_history() -> None:
         "turn_count": 1,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -177,6 +183,7 @@ def test_graph_routes_to_tool_for_keyword_match() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -195,6 +202,7 @@ def test_graph_routes_to_respond_for_short_simple_question() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -213,6 +221,7 @@ def test_act_node_records_selected_tools() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -259,6 +268,7 @@ def test_turn_count_increments_with_each_response() -> None:
         "turn_count": 1,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
     assert result["turn_count"] == 2
@@ -281,6 +291,7 @@ def test_graph_routes_to_lowercase_tool() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -301,6 +312,8 @@ def test_execute_tool_handles_errors() -> None:
         "history": [],
         "turn_count": 0,
         "selected_tools": ["get_length"],
+        "facts": [],
+        "tool_calls": {},
     }
 
     original = TOOLS_REGISTRY.copy()
@@ -374,6 +387,7 @@ def test_graph_routes_to_sentence_tool() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -392,6 +406,7 @@ def test_selected_tools_populated_by_act_node() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -410,6 +425,7 @@ def test_router_uses_selected_tools_from_state() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -453,6 +469,7 @@ def test_router_sends_simple_question_directly_to_respond() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
     assert "plan:" not in " ".join(result["steps"])
@@ -471,6 +488,7 @@ def test_router_sends_complex_question_to_plan() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
     assert any("plan:" in step for step in result["steps"])
@@ -506,6 +524,7 @@ def test_facts_field_updated_after_tool_execution() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -524,6 +543,7 @@ def test_facts_field_persists_across_turns() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": ["initial fact"],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -542,6 +562,7 @@ def test_facts_field_empty_without_tool_results() -> None:
         "turn_count": 0,
         "selected_tools": [],
         "facts": [],
+        "tool_calls": {},
     }
     result = build_graph().invoke(initial)
 
@@ -583,9 +604,71 @@ def test_tool_execution_uses_extracted_input() -> None:
         "turn_count": 0,
         "selected_tools": ["uppercase"],
         "facts": [],
+        "tool_calls": {},
     }
     from langgraph_agent.graph import execute_tool
 
     result = execute_tool(initial)
 
     assert any("HELLO" in step for step in result["steps"])
+
+
+def test_tool_calls_tracked_on_execution() -> None:
+    """Test that tool_calls counter tracks tool executions."""
+    initial: AgentState = {
+        "question": "uppercase",
+        "steps": [],
+        "answer": "",
+        "tool_results": [],
+        "history": [],
+        "turn_count": 0,
+        "selected_tools": ["uppercase"],
+        "facts": [],
+        "tool_calls": {},
+    }
+    from langgraph_agent.graph import execute_tool
+
+    result = execute_tool(initial)
+
+    assert result["tool_calls"]["uppercase"] == 1
+
+
+def test_tool_calls_accumulate_across_executions() -> None:
+    """Test that tool_calls counter accumulates across multiple tool executions."""
+    initial: AgentState = {
+        "question": "uppercase and uppercase again",
+        "steps": [],
+        "answer": "",
+        "tool_results": [],
+        "history": [],
+        "turn_count": 0,
+        "selected_tools": ["uppercase", "uppercase"],
+        "facts": [],
+        "tool_calls": {},
+    }
+    from langgraph_agent.graph import execute_tool
+
+    result = execute_tool(initial)
+
+    assert result["tool_calls"]["uppercase"] == 2
+
+
+def test_tool_calls_multiple_tools() -> None:
+    """Test that tool_calls tracks multiple different tools."""
+    initial: AgentState = {
+        "question": "get the length and uppercase it",
+        "steps": [],
+        "answer": "",
+        "tool_results": [],
+        "history": [],
+        "turn_count": 0,
+        "selected_tools": ["get_length", "uppercase"],
+        "facts": [],
+        "tool_calls": {},
+    }
+    from langgraph_agent.graph import execute_tool
+
+    result = execute_tool(initial)
+
+    assert result["tool_calls"]["get_length"] == 1
+    assert result["tool_calls"]["uppercase"] == 1

@@ -23,3 +23,4 @@ class AgentState(TypedDict):
     turn_count: int
     selected_tools: list[str]
     facts: list[str]
+    tool_calls: dict[str, int]
