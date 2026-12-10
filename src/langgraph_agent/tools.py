@@ -45,6 +45,11 @@ def count_sentences(text: str) -> int:
     return len([s.strip() for s in sentences if s.strip()])
 
 
+def reverse_text(text: str) -> str:
+    """Return text reversed."""
+    return text[::-1]
+
+
 def register_tools() -> None:
     """Populate TOOLS_REGISTRY with all available tools."""
     TOOLS_REGISTRY["get_length"] = ToolDef(
@@ -72,6 +77,11 @@ def register_tools() -> None:
         description="Counts the number of sentences in the input text",
         func=count_sentences,
     )
+    TOOLS_REGISTRY["reverse_text"] = ToolDef(
+        name="reverse_text",
+        description="Reverses the input text",
+        func=reverse_text,
+    )
 
 
 def get_available_tools() -> list[ToolDef]:
@@ -90,6 +100,8 @@ def select_tools(question: str) -> list[str]:
         tools.append("uppercase")
     if "lower" in lower_q or "lowercase" in lower_q:
         tools.append("lowercase")
+    if "reverse" in lower_q:
+        tools.append("reverse_text")
     if "sentence" in lower_q:
         tools.append("count_sentences")
     elif "word" in lower_q or "count" in lower_q:

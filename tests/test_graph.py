@@ -672,3 +672,46 @@ def test_tool_calls_multiple_tools() -> None:
 
     assert result["tool_calls"]["get_length"] == 1
     assert result["tool_calls"]["uppercase"] == 1
+
+
+def test_reverse_text_basic() -> None:
+    """Test that reverse_text reverses text correctly."""
+    from langgraph_agent.tools import reverse_text
+
+    assert reverse_text("hello") == "olleh"
+    assert reverse_text("world") == "dlrow"
+    assert reverse_text("") == ""
+    assert reverse_text("a") == "a"
+
+
+def test_select_tools_recognizes_reverse() -> None:
+    """Test that select_tools identifies reverse_text tool from a question."""
+    tools = select_tools("reverse this text")
+    assert "reverse_text" in tools
+
+
+def test_graph_routes_to_reverse_tool() -> None:
+    """Test that graph routes to reverse tool when keyword is detected."""
+    initial: AgentState = {
+        "question": "reverse this text",
+        "steps": [],
+        "answer": "",
+        "tool_results": [],
+        "history": [],
+        "turn_count": 0,
+        "selected_tools": [],
+        "facts": [],
+        "tool_calls": {},
+    }
+    result = build_graph().invoke(initial)
+
+    assert any("reverse_text" in step for step in result["steps"])
+    assert len(result["tool_results"]) >= 1
+
+
+def test_get_available_tools_includes_reverse() -> None:
+    """Test that get_available_tools includes the reverse_text tool."""
+    build_graph()
+    tools = get_available_tools()
+    tool_names = [t.name for t in tools]
+    assert "reverse_text" in tool_names
