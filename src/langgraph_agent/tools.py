@@ -134,3 +134,21 @@ def format_tools() -> str:
     for tool in TOOLS_REGISTRY.values():
         lines.append(f"- {tool.name}: {tool.description}")
     return "\n".join(lines)
+
+
+def retrieve_relevant_facts(question: str, facts: list[str], max_results: int = 3) -> list[str]:
+    """Find most relevant facts from memory based on question keywords."""
+    if not facts:
+        return []
+
+    keywords = set(question.lower().split())
+    scored_facts = []
+
+    for fact in facts:
+        fact_words = set(fact.lower().split())
+        overlap = len(keywords & fact_words)
+        if overlap > 0:
+            scored_facts.append((fact, overlap))
+
+    scored_facts.sort(key=lambda x: x[1], reverse=True)
+    return [fact for fact, _ in scored_facts[:max_results]]

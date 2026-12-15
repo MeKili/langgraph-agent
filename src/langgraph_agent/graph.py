@@ -17,6 +17,7 @@ from langgraph_agent.tools import (
     extract_tool_input,
     format_tools,
     register_tools,
+    retrieve_relevant_facts,
     select_tools,
 )
 
@@ -91,9 +92,10 @@ def respond(state: AgentState, llm: LLMBase) -> dict[str, str | list[Message] | 
         for msg in state["history"]:
             context += f"{msg['role']}: {msg['content']}\n"
         context += "\n"
-    if state["facts"]:
-        context += "Known facts:\n"
-        for fact in state["facts"]:
+    relevant_facts = retrieve_relevant_facts(state["question"], state["facts"])
+    if relevant_facts:
+        context += "Relevant facts:\n"
+        for fact in relevant_facts:
             context += f"- {fact}\n"
         context += "\n"
     context += f"Question: {state['question']}\n\nSteps taken:\n"

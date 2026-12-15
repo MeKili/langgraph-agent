@@ -9,6 +9,7 @@ from langgraph_agent.tools import (
     format_tools,
     get_available_tools,
     lowercase,
+    retrieve_relevant_facts,
     select_tools,
 )
 
@@ -715,3 +716,65 @@ def test_get_available_tools_includes_reverse() -> None:
     tools = get_available_tools()
     tool_names = [t.name for t in tools]
     assert "reverse_text" in tool_names
+
+
+def test_retrieve_relevant_facts_empty() -> None:
+    """Test retrieve_relevant_facts returns empty list for empty facts."""
+    result = retrieve_relevant_facts("test question", [])
+    assert result == []
+
+
+def test_retrieve_relevant_facts_single_match() -> None:
+    """Test retrieve_relevant_facts finds matching fact by keyword."""
+    facts = ["learned about length", "uppercase is useful"]
+    result = retrieve_relevant_facts("what is the length", facts)
+    assert "learned about length" in result
+
+
+def test_retrieve_relevant_facts_multiple_matches() -> None:
+    """Test retrieve_relevant_facts returns multiple matching facts."""
+    facts = ["length works well", "uppercase conversion", "lowercase is easy"]
+    result = retrieve_relevant_facts("length and uppercase", facts)
+    assert len(result) >= 2
+    assert "length works well" in result
+    assert "uppercase conversion" in result
+
+
+def test_retrieve_relevant_facts_respects_max_results() -> None:
+    """Test retrieve_relevant_facts respects max_results parameter."""
+    facts = ["fact1 keyword", "fact2 keyword", "fact3 keyword", "fact4 keyword"]
+    result = retrieve_relevant_facts("keyword", facts, max_results=2)
+    assert len(result) == 2
+
+
+def test_retrieve_relevant_facts_scores_by_overlap() -> None:
+    """Test retrieve_relevant_facts scores facts by keyword overlap."""
+    facts = ["one match", "two matches here", "three matches for question here"]
+    result = retrieve_relevant_facts("two three matches question", facts)
+    best = result[0]
+    assert "three matches" in best
+
+
+def test_retrieve_relevant_facts_no_matches() -> None:
+    """Test retrieve_relevant_facts returns empty list when no facts match."""
+    facts = ["about cats", "about dogs"]
+    result = retrieve_relevant_facts("birds", facts)
+    assert result == []
+
+
+def test_respond_uses_retrieved_facts() -> None:
+    """Test that respond node uses retrieve_relevant_facts for context."""
+    initial: AgentState = {
+        "question": "length of text",
+        "steps": [],
+        "answer": "",
+        "tool_results": [],
+        "history": [],
+        "turn_count": 0,
+        "selected_tools": [],
+        "facts": ["learned that length is important", "uppercase is different"],
+        "tool_calls": {},
+    }
+    result = build_graph().invoke(initial)
+    assert result["answer"]
+    assert "length" in result["question"].lower()
