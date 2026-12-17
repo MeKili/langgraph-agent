@@ -15,12 +15,39 @@ def run(question: str) -> AgentState:
     return result
 
 
+def format_state(state: AgentState) -> str:
+    """Format the agent state as a readable report."""
+    lines = [f"Question: {state['question']}\n"]
+    if state["steps"]:
+        lines.append("Steps:")
+        for step in state["steps"]:
+            lines.append(f"  - {step}")
+        lines.append("")
+    if state["selected_tools"]:
+        lines.append(f"Tools: {', '.join(state['selected_tools'])}")
+        lines.append("")
+    if state["tool_results"]:
+        lines.append("Results:")
+        for result in state["tool_results"]:
+            lines.append(f"  - {result}")
+        lines.append("")
+    lines.append(f"Answer: {state['answer']}")
+    if state["facts"]:
+        lines.append(f"\nLearned facts: {len(state['facts'])}")
+    return "\n".join(lines)
+
+
 def main() -> None:
     """Parse args, run the agent graph, print the answer."""
     parser = argparse.ArgumentParser(description="Run the LangGraph agent.")
     parser.add_argument("question", help="the question to handle")
+    parser.add_argument("-v", "--verbose", action="store_true", help="show detailed report")
     args = parser.parse_args()
-    print(run(args.question)["answer"])
+    result = run(args.question)
+    if args.verbose:
+        print(format_state(result))
+    else:
+        print(result["answer"])
 
 
 if __name__ == "__main__":

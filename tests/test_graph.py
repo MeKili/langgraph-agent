@@ -778,3 +778,27 @@ def test_respond_uses_retrieved_facts() -> None:
     result = build_graph().invoke(initial)
     assert result["answer"]
     assert "length" in result["question"].lower()
+
+
+def test_format_state() -> None:
+    """Test that format_state produces readable output."""
+    from langgraph_agent.cli import format_state
+
+    state: AgentState = {
+        "question": "test question",
+        "steps": ["step1", "step2"],
+        "answer": "test answer",
+        "tool_results": ["result1"],
+        "history": [],
+        "turn_count": 1,
+        "selected_tools": ["tool1"],
+        "facts": ["fact1"],
+        "tool_calls": {"tool1": 1},
+    }
+    output = format_state(state)
+    assert "test question" in output
+    assert "step1" in output
+    assert "tool1" in output
+    assert "result1" in output
+    assert "test answer" in output
+    assert "Learned facts: 1" in output
