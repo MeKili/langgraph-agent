@@ -9,11 +9,15 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class ToolDef:
-    """Immutable definition of a tool with name, description, and callable."""
+    """Immutable definition of a tool with name, description, callable, and metadata."""
 
     name: str
     description: str
     func: Callable[[str], int | str]
+    input_type: str = "text"
+    output_type: str = "text"
+    tags: tuple[str, ...] = ()
+    example_input: str = ""
 
 
 TOOLS_REGISTRY: dict[str, ToolDef] = {}  # Global registry of available tools
@@ -56,31 +60,55 @@ def register_tools() -> None:
         name="get_length",
         description="Returns the character length of the input text",
         func=get_length,
+        input_type="text",
+        output_type="number",
+        tags=("analysis", "text_metrics"),
+        example_input="hello world",
     )
     TOOLS_REGISTRY["uppercase"] = ToolDef(
         name="uppercase",
         description="Converts the input text to uppercase",
         func=uppercase,
+        input_type="text",
+        output_type="text",
+        tags=("transformation", "case_conversion"),
+        example_input="hello",
     )
     TOOLS_REGISTRY["lowercase"] = ToolDef(
         name="lowercase",
         description="Converts the input text to lowercase",
         func=lowercase,
+        input_type="text",
+        output_type="text",
+        tags=("transformation", "case_conversion"),
+        example_input="HELLO",
     )
     TOOLS_REGISTRY["count_words"] = ToolDef(
         name="count_words",
         description="Counts the number of words in the input text",
         func=count_words,
+        input_type="text",
+        output_type="number",
+        tags=("analysis", "text_metrics"),
+        example_input="one two three",
     )
     TOOLS_REGISTRY["count_sentences"] = ToolDef(
         name="count_sentences",
         description="Counts the number of sentences in the input text",
         func=count_sentences,
+        input_type="text",
+        output_type="number",
+        tags=("analysis", "text_metrics"),
+        example_input="Hello. How are you?",
     )
     TOOLS_REGISTRY["reverse_text"] = ToolDef(
         name="reverse_text",
         description="Reverses the input text",
         func=reverse_text,
+        input_type="text",
+        output_type="text",
+        tags=("transformation",),
+        example_input="hello",
     )
 
 
@@ -152,3 +180,25 @@ def retrieve_relevant_facts(question: str, facts: list[str], max_results: int = 
 
     scored_facts.sort(key=lambda x: x[1], reverse=True)
     return [fact for fact, _ in scored_facts[:max_results]]
+
+
+def get_tools_by_tag(tag: str) -> list[ToolDef]:
+    """Return all tools with a specific tag."""
+    return [tool for tool in TOOLS_REGISTRY.values() if tag in tool.tags]
+
+
+def get_tools_by_output_type(output_type: str) -> list[ToolDef]:
+    """Return all tools that produce a specific output type."""
+    return [tool for tool in TOOLS_REGISTRY.values() if tool.output_type == output_type]
+
+
+def validate_tool_result(tool_name: str, result: int | str) -> bool:
+    """Check if tool result matches the tool's declared output type."""
+    if tool_name not in TOOLS_REGISTRY:
+        return False
+    tool = TOOLS_REGISTRY[tool_name]
+    if tool.output_type == "number":
+        return isinstance(result, int)
+    if tool.output_type == "text":
+        return isinstance(result, str)
+    return True

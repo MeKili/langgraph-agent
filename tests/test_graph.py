@@ -802,3 +802,78 @@ def test_format_state() -> None:
     assert "result1" in output
     assert "test answer" in output
     assert "Learned facts: 1" in output
+
+
+def test_tool_metadata_exists() -> None:
+    """Test that tools have metadata fields."""
+    from langgraph_agent.tools import TOOLS_REGISTRY, register_tools
+
+    register_tools()
+    for tool in TOOLS_REGISTRY.values():
+        assert tool.input_type
+        assert tool.output_type
+        assert isinstance(tool.tags, tuple)
+        assert tool.example_input
+
+
+def test_get_tools_by_tag() -> None:
+    """Test that get_tools_by_tag returns tools with matching tags."""
+    from langgraph_agent.tools import get_tools_by_tag, register_tools
+
+    register_tools()
+    analysis_tools = get_tools_by_tag("analysis")
+    tool_names = [t.name for t in analysis_tools]
+    assert "get_length" in tool_names
+    assert "count_words" in tool_names
+    assert "count_sentences" in tool_names
+
+
+def test_get_tools_by_output_type() -> None:
+    """Test that get_tools_by_output_type returns tools with matching output."""
+    from langgraph_agent.tools import get_tools_by_output_type, register_tools
+
+    register_tools()
+    number_tools = get_tools_by_output_type("number")
+    tool_names = [t.name for t in number_tools]
+    assert "get_length" in tool_names
+    assert "count_words" in tool_names
+    assert "count_sentences" in tool_names
+    assert "uppercase" not in tool_names
+
+
+def test_validate_tool_result_number() -> None:
+    """Test that validate_tool_result checks for correct number output."""
+    from langgraph_agent.tools import register_tools, validate_tool_result
+
+    register_tools()
+    assert validate_tool_result("get_length", 5) is True
+    assert validate_tool_result("get_length", "5") is False
+    assert validate_tool_result("get_length", 0) is True
+
+
+def test_validate_tool_result_text() -> None:
+    """Test that validate_tool_result checks for correct text output."""
+    from langgraph_agent.tools import register_tools, validate_tool_result
+
+    register_tools()
+    assert validate_tool_result("uppercase", "HELLO") is True
+    assert validate_tool_result("uppercase", 5) is False
+    assert validate_tool_result("uppercase", "") is True
+
+
+def test_validate_tool_result_invalid_tool() -> None:
+    """Test that validate_tool_result returns False for unknown tools."""
+    from langgraph_agent.tools import validate_tool_result
+
+    assert validate_tool_result("nonexistent_tool", "result") is False
+
+
+def test_tools_have_example_inputs() -> None:
+    """Test that all tools have useful example inputs."""
+    from langgraph_agent.tools import TOOLS_REGISTRY, register_tools
+
+    register_tools()
+    for tool in TOOLS_REGISTRY.values():
+        assert len(tool.example_input) > 0
+        result = tool.func(tool.example_input)
+        assert result is not None
