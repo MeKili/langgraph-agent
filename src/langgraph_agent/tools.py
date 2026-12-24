@@ -110,6 +110,15 @@ def register_tools() -> None:
         tags=("transformation",),
         example_input="hello",
     )
+    TOOLS_REGISTRY["search_tools"] = ToolDef(
+        name="search_tools",
+        description="Searches for available tools by keyword in name or description",
+        func=search_tools,
+        input_type="text",
+        output_type="text",
+        tags=("meta", "discovery"),
+        example_input="text analysis",
+    )
 
 
 def get_available_tools() -> list[ToolDef]:
@@ -202,3 +211,22 @@ def validate_tool_result(tool_name: str, result: int | str) -> bool:
     if tool.output_type == "text":
         return isinstance(result, str)
     return True
+
+
+def search_tools(query: str) -> str:
+    """Search available tools by keyword in name or description."""
+    if not query.strip():
+        return "No search query provided."
+    if not TOOLS_REGISTRY:
+        return "No tools available."
+
+    query_lower = query.lower()
+    matches = []
+
+    for tool in TOOLS_REGISTRY.values():
+        if query_lower in tool.name.lower() or query_lower in tool.description.lower():
+            matches.append(f"{tool.name}: {tool.description}")
+
+    if not matches:
+        return f"No tools found matching '{query}'."
+    return f"Found {len(matches)} tool(s):\n" + "\n".join(f"- {m}" for m in matches)

@@ -877,3 +877,73 @@ def test_tools_have_example_inputs() -> None:
         assert len(tool.example_input) > 0
         result = tool.func(tool.example_input)
         assert result is not None
+
+
+def test_search_tools_finds_by_name() -> None:
+    """Test that search_tools finds tools by keyword in name."""
+    from langgraph_agent.tools import register_tools, search_tools
+
+    register_tools()
+    result = search_tools("length")
+    assert "get_length" in result
+    assert "character length" in result.lower()
+
+
+def test_search_tools_finds_by_description() -> None:
+    """Test that search_tools finds tools by keyword in description."""
+    from langgraph_agent.tools import register_tools, search_tools
+
+    register_tools()
+    result = search_tools("uppercase")
+    assert "uppercase" in result.lower()
+    assert "Found" in result
+
+
+def test_search_tools_no_matches() -> None:
+    """Test that search_tools returns appropriate message when no tools match."""
+    from langgraph_agent.tools import register_tools, search_tools
+
+    register_tools()
+    result = search_tools("nonexistent")
+    assert "No tools found" in result or "not found" in result.lower()
+
+
+def test_search_tools_empty_query() -> None:
+    """Test that search_tools handles empty query gracefully."""
+    from langgraph_agent.tools import register_tools, search_tools
+
+    register_tools()
+    result = search_tools("")
+    assert "query" in result.lower()
+
+
+def test_search_tools_multiple_matches() -> None:
+    """Test that search_tools returns multiple matching tools."""
+    from langgraph_agent.tools import register_tools, search_tools
+
+    register_tools()
+    result = search_tools("text")
+    assert "Found" in result
+    matches = result.count("-")
+    assert matches >= 2
+
+
+def test_search_tools_case_insensitive() -> None:
+    """Test that search_tools is case insensitive."""
+    from langgraph_agent.tools import register_tools, search_tools
+
+    register_tools()
+    result_lower = search_tools("uppercase")
+    result_upper = search_tools("UPPERCASE")
+    assert result_lower == result_upper
+
+
+def test_search_tools_registered_in_registry() -> None:
+    """Test that search_tools is registered in TOOLS_REGISTRY."""
+    from langgraph_agent.tools import TOOLS_REGISTRY, register_tools
+
+    register_tools()
+    assert "search_tools" in TOOLS_REGISTRY
+    tool = TOOLS_REGISTRY["search_tools"]
+    assert tool.tags == ("meta", "discovery")
+    assert tool.output_type == "text"
