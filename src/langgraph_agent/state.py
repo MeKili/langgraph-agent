@@ -13,7 +13,7 @@ class Message(TypedDict):
 
 
 class AgentState(TypedDict):
-    """Agent state: question, steps, answer, results, history, tools, facts, turn count."""
+    """Agent state: question, steps, answer, results, history, tools, facts, turn count, plan."""
 
     question: str
     steps: list[str]
@@ -24,3 +24,4 @@ class AgentState(TypedDict):
     selected_tools: list[str]
     facts: list[str]
     tool_calls: dict[str, int]
+    plan: str

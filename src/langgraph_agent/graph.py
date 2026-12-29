@@ -22,20 +22,21 @@ from langgraph_agent.tools import (
 )
 
 
-def plan(state: AgentState, llm: LLMBase) -> dict[str, list[str]]:
+def plan(state: AgentState, llm: LLMBase) -> dict[str, list[str] | str]:
     """Generate a strategic plan for the question using the LLM."""
     tools_info = format_tools()
     prompt = f"{tools_info}\n\nPlan for: {state['question']}"
     plan_text = llm.generate(prompt)
-    return {"steps": [*state["steps"], f"plan: {plan_text}"]}
+    return {"steps": [*state["steps"], f"plan: {plan_text}"], "plan": plan_text}
 
 
 def act(state: AgentState) -> dict[str, list[str]]:
-    """Identify and select tools needed to answer the question."""
+    """Identify and select tools needed to answer the question, using plan for context."""
     selected = select_tools(state["question"])
+    plan_note = f" (plan: {state['plan']})" if state["plan"] else ""
     tools_str = ", ".join(selected) if selected else "none"
     return {
-        "steps": [*state["steps"], f"act: identified tools [{tools_str}]"],
+        "steps": [*state["steps"], f"act: identified tools [{tools_str}]{plan_note}"],
         "selected_tools": selected,
     }
 
@@ -136,6 +137,7 @@ def create_initial_state(
         "selected_tools": [],
         "facts": facts or [],
         "tool_calls": {},
+        "plan": "",
     }
 
 
@@ -146,7 +148,7 @@ def build_graph(llm: LLMBase | None = None) -> Any:
 
     register_tools()
 
-    def plan_node(state: AgentState) -> dict[str, list[str]]:
+    def plan_node(state: AgentState) -> dict[str, list[str] | str]:
         return plan(state, llm)
 
     def respond_node(

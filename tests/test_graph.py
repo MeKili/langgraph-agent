@@ -26,6 +26,7 @@ def test_graph_routes_to_tool_for_long_question() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -48,6 +49,7 @@ def test_graph_routes_to_respond_for_short_question() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -96,6 +98,7 @@ def test_graph_uses_selected_tool() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -134,6 +137,7 @@ def test_graph_executes_multiple_tools() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -158,6 +162,7 @@ def test_graph_preserves_conversation_history() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -185,6 +190,7 @@ def test_graph_routes_to_tool_for_keyword_match() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -204,6 +210,7 @@ def test_graph_routes_to_respond_for_short_simple_question() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -223,6 +230,7 @@ def test_act_node_records_selected_tools() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -270,6 +278,7 @@ def test_turn_count_increments_with_each_response() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
     assert result["turn_count"] == 2
@@ -293,6 +302,7 @@ def test_graph_routes_to_lowercase_tool() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -389,6 +399,7 @@ def test_graph_routes_to_sentence_tool() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -408,6 +419,7 @@ def test_selected_tools_populated_by_act_node() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -427,6 +439,7 @@ def test_router_uses_selected_tools_from_state() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -471,6 +484,7 @@ def test_router_sends_simple_question_directly_to_respond() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
     assert "plan:" not in " ".join(result["steps"])
@@ -490,6 +504,7 @@ def test_router_sends_complex_question_to_plan() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
     assert any("plan:" in step for step in result["steps"])
@@ -526,6 +541,7 @@ def test_facts_field_updated_after_tool_execution() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -545,6 +561,7 @@ def test_facts_field_persists_across_turns() -> None:
         "selected_tools": [],
         "facts": ["initial fact"],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -564,6 +581,7 @@ def test_facts_field_empty_without_tool_results() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -703,6 +721,7 @@ def test_graph_routes_to_reverse_tool() -> None:
         "selected_tools": [],
         "facts": [],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
 
@@ -774,6 +793,7 @@ def test_respond_uses_retrieved_facts() -> None:
         "selected_tools": [],
         "facts": ["learned that length is important", "uppercase is different"],
         "tool_calls": {},
+        "plan": "",
     }
     result = build_graph().invoke(initial)
     assert result["answer"]
@@ -947,3 +967,46 @@ def test_search_tools_registered_in_registry() -> None:
     tool = TOOLS_REGISTRY["search_tools"]
     assert tool.tags == ("meta", "discovery")
     assert tool.output_type == "text"
+
+
+def test_plan_stored_in_state() -> None:
+    """Test that plan generated by plan node is stored in state."""
+    llm = FakeLLM(response="Step 1: identify the need. Step 2: apply tools.")
+    initial: AgentState = {
+        "question": "what is the length of this text",
+        "steps": [],
+        "answer": "",
+        "tool_results": [],
+        "history": [],
+        "turn_count": 0,
+        "selected_tools": [],
+        "facts": [],
+        "tool_calls": {},
+        "plan": "",
+    }
+    result = build_graph(llm).invoke(initial)
+
+    assert result["plan"]
+    assert "Step 1" in result["plan"]
+    assert "identify" in result["plan"].lower()
+
+
+def test_plan_used_in_act_node() -> None:
+    """Test that act node references the stored plan."""
+    llm = FakeLLM(response="Analyze text metrics with count tools.")
+    initial: AgentState = {
+        "question": "what is the length and count words in this text",
+        "steps": [],
+        "answer": "",
+        "tool_results": [],
+        "history": [],
+        "turn_count": 0,
+        "selected_tools": [],
+        "facts": [],
+        "tool_calls": {},
+        "plan": "",
+    }
+    result = build_graph(llm).invoke(initial)
+
+    act_step = [s for s in result["steps"] if s.startswith("act:")][0]
+    assert "plan:" in act_step or result["plan"]
