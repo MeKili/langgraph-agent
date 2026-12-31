@@ -230,3 +230,32 @@ def search_tools(query: str) -> str:
     if not matches:
         return f"No tools found matching '{query}'."
     return f"Found {len(matches)} tool(s):\n" + "\n".join(f"- {m}" for m in matches)
+
+
+def get_tools_info(tool_names: list[str] | None = None) -> str:
+    """Get detailed info about tools; all if tool_names is None."""
+    if not TOOLS_REGISTRY:
+        return "No tools available."
+
+    tools_to_show = []
+    if tool_names:
+        for name in tool_names:
+            if name in TOOLS_REGISTRY:
+                tools_to_show.append(TOOLS_REGISTRY[name])
+    else:
+        tools_to_show = list(TOOLS_REGISTRY.values())
+
+    if not tools_to_show:
+        return "No tools found."
+
+    lines = []
+    for tool in tools_to_show:
+        lines.append(f"Tool: {tool.name}")
+        lines.append(f"  Description: {tool.description}")
+        lines.append(f"  Input: {tool.input_type}")
+        lines.append(f"  Output: {tool.output_type}")
+        if tool.tags:
+            lines.append(f"  Tags: {', '.join(tool.tags)}")
+        lines.append(f"  Example: {tool.example_input}")
+
+    return "\n".join(lines)

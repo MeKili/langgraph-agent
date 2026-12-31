@@ -1010,3 +1010,88 @@ def test_plan_used_in_act_node() -> None:
 
     act_step = [s for s in result["steps"] if s.startswith("act:")][0]
     assert "plan:" in act_step or result["plan"]
+
+
+def test_get_tools_info_all_tools() -> None:
+    """Test that get_tools_info returns detailed info for all tools."""
+    from langgraph_agent.tools import get_tools_info, register_tools
+
+    register_tools()
+    info = get_tools_info()
+
+    assert "Tool: get_length" in info
+    assert "Tool: uppercase" in info
+    assert "Description:" in info
+    assert "Input:" in info
+    assert "Output:" in info
+    assert "Example:" in info
+
+
+def test_get_tools_info_specific_tools() -> None:
+    """Test that get_tools_info returns info for specific tools."""
+    from langgraph_agent.tools import get_tools_info, register_tools
+
+    register_tools()
+    info = get_tools_info(["get_length", "uppercase"])
+
+    assert "Tool: get_length" in info
+    assert "Tool: uppercase" in info
+    assert "Tool: lowercase" not in info
+
+
+def test_get_tools_info_includes_tags() -> None:
+    """Test that get_tools_info includes tool tags."""
+    from langgraph_agent.tools import get_tools_info, register_tools
+
+    register_tools()
+    info = get_tools_info(["get_length"])
+
+    assert "Tags:" in info
+    assert "analysis" in info
+    assert "text_metrics" in info
+
+
+def test_get_tools_info_includes_example_input() -> None:
+    """Test that get_tools_info includes example inputs."""
+    from langgraph_agent.tools import get_tools_info, register_tools
+
+    register_tools()
+    info = get_tools_info(["count_words"])
+
+    assert "Example:" in info
+    assert "one two three" in info
+
+
+def test_get_tools_info_empty_registry() -> None:
+    """Test that get_tools_info handles empty tool registry."""
+    from langgraph_agent.tools import TOOLS_REGISTRY, get_tools_info
+
+    original = TOOLS_REGISTRY.copy()
+    try:
+        TOOLS_REGISTRY.clear()
+        info = get_tools_info()
+        assert "No tools available" in info
+    finally:
+        TOOLS_REGISTRY.clear()
+        TOOLS_REGISTRY.update(original)
+
+
+def test_get_tools_info_nonexistent_tool() -> None:
+    """Test that get_tools_info handles nonexistent tool names."""
+    from langgraph_agent.tools import get_tools_info, register_tools
+
+    register_tools()
+    info = get_tools_info(["nonexistent_tool"])
+
+    assert "No tools found" in info
+
+
+def test_get_tools_info_mixed_valid_invalid() -> None:
+    """Test that get_tools_info returns info for valid tools, skips invalid."""
+    from langgraph_agent.tools import get_tools_info, register_tools
+
+    register_tools()
+    info = get_tools_info(["get_length", "nonexistent"])
+
+    assert "Tool: get_length" in info
+    assert "character length" in info
